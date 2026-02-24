@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pet Age Calculator</title>
+    <meta name="description" content="Convert your pet's age to human years. See how old your dog or cat really is.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --card-hover: #222222;
+            --border: #2a2a2a;
+            --text: #ffffff;
+            --text-muted: #888888;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
+            --green: #22c55e;
+            --orange: #f97316;
+            --purple: #a855f7;
+            --pink: #ec4899;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* Help Toggle */
+        .help-toggle {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+            transition: all 0.2s ease;
+            z-index: 100;
+        }
+
+        .help-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        /* Help Panel */
+        .help-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            max-width: 90vw;
+            height: 100vh;
+            background: var(--card-bg);
+            border-left: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+            transition: right 0.3s ease;
+            z-index: 200;
+        }
+
+        .help-panel.open {
+            right: 0;
+        }
+
+        .help-panel h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .help-panel h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 20px 0 10px;
+            color: var(--accent);
+        }
+
+        .help-panel p, .help-panel li {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .help-panel ul {
+            padding-left: 20px;
+        }
+
+        .help-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 150;
+        }
+
+        .overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Pet Selector */
+        .pet-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            justify-content: center;
+        }
+
+        .pet-btn {
+            flex: 1;
+            max-width: 200px;
+            padding: 20px;
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .pet-btn:hover {
+            border-color: var(--accent);
+        }
+
+        .pet-btn.active {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .pet-btn .icon {
+            font-size: 3rem;
+            margin-bottom: 8px;
+        }
+
+        .pet-btn .name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* Calculator */
+        .calculator {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .age-input {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .age-input input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text);
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .age-input input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .age-unit {
+            font-size: 1rem;
+            color: var(--text-muted);
+            min-width: 60px;
+        }
+
+        /* Results */
+        .result-display {
+            text-align: center;
+            padding: 40px;
+            background: var(--bg);
+            border-radius: 16px;
+            margin-top: 32px;
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .human-age {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .human-age-label {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .life-stage {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .life-stage.young { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+        .life-stage.adult { background: rgba(59, 130, 246, 0.15); color: var(--accent); }
+        .life-stage.senior { background: rgba(249, 115, 22, 0.15); color: var(--orange); }
+        .life-stage.geriatric { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+        /* Info Cards */
+        .info-cards {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-top: 32px;
+        }
+
+        @media (max-width: 500px) {
+            .info-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-card {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .info-card h4 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .info-card p {
+            font-size: 0.9rem;
+            color: var(--text);
+        }
+
+        .disclaimer {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <button class="help-toggle" onclick="toggleHelp()">?</button>
+
+    <div class="overlay" onclick="toggleHelp()"></div>
+
+    <div class="help-panel">
+        <button class="help-close" onclick="toggleHelp()">&times;</button>
+        <h2>📖 How It Works</h2>
+        
+        <h3>The Old Rule (Wrong)</h3>
+        <p>You probably heard "1 dog year = 7 human years." That's a myth. It's not accurate because:</p>
+        <ul>
+            <li>Dogs age faster when young, slower when old</li>
+            <li>Different breeds age at different rates</li>
+            <li>Cats age differently than dogs</li>
+        </ul>
+        
+        <h3>The New Science</h3>
+        <p>Modern research shows:</p>
+        <ul>
+            <li><strong>Dogs:</strong> First year ≈ 15 human years, second ≈ 9, then each year ≈ 4-5</li>
+            <li><strong>Cats:</strong> First year ≈ 15 human years, second ≈ 9, then each year ≈ 4</li>
+        </ul>
+        
+        <h3>Dog Breed Sizes</h3>
+        <ul>
+            <li><strong>Small (under 20 lbs):</strong> Live longer, age slower after 2 years</li>
+            <li><strong>Medium (20-50 lbs):</strong> Average aging</li>
+            <li><strong>Large (50-90 lbs):</strong> Age faster, shorter lifespan</li>
+            <li><strong>Giant (90+ lbs):</strong> Fastest aging, shortest lifespan</li>
+        </ul>
+        
+        <h3>Life Stages</h3>
+        <ul>
+            <li><strong>Puppy/Kitten:</strong> Under 1 year - still growing</li>
+            <li><strong>Young:</strong> 1-3 years - fully grown, high energy</li>
+            <li><strong>Adult:</strong> 3-7 years - prime years</li>
+            <li><strong>Senior:</strong> 7-10 years - slowing down</li>
+            <li><strong>Geriatric:</strong> 10+ years - elderly care needed</li>
+        </ul>
+        
+        <h3>How to Use This</h3>
+        <ol>
+            <li>Select your pet type (dog or cat)</li>
+            <li>Enter your pet's age in years</li>
+            <li>For dogs, select their size</li>
+            <li>See their human age and life stage!</li>
+        </ol>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>Pet Age Calculator</h1>
+            <p>Convert your pet's age to human years</p>
+        </div>
+
+        <div class="pet-selector">
+            <button class="pet-btn active" onclick="selectPet('dog')">
+                <div class="icon">🐕</div>
+                <div class="name">Dog</div>
+            </button>
+            <button class="pet-btn" onclick="selectPet('cat')">
+                <div class="icon">🐱</div>
+                <div class="name">Cat</div>
+            </button>
+        </div>
+
+        <div class="calculator" id="dog-calculator">
+            <div class="input-group">
+                <label>Dog's Age</label>
+                <div class="age-input">
+                    <input type="number" id="dog-age" value="3" min="0" max="30" step="1">
+                    <span class="age-unit">years</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Breed Size</label>
+                <div class="pet-selector" style="margin-bottom: 0;">
+                    <button class="pet-btn active" data-size="small" onclick="selectSize('small', this)">
+                        <div class="name">Small</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">Under 20 lbs</div>
+                    </button>
+                    <button class="pet-btn" data-size="medium" onclick="selectSize('medium', this)">
+                        <div class="name">Medium</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">20-50 lbs</div>
+                    </button>
+                    <button class="pet-btn" data-size="large" onclick="selectSize('large', this)">
+                        <div class="name">Large</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">50-90 lbs</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="calculator" id="cat-calculator" style="display: none;">
+            <div class="input-group">
+                <label>Cat's Age</label>
+                <div class="age-input">
+                    <input type="number" id="cat-age" value="3" min="0" max="30" step="1">
+                    <span class="age-unit">years</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-display">
+            <div class="result-icon" id="result-icon">🐕</div>
+            <div class="human-age" id="human-age">28</div>
+            <div class="human-age-label">human years old</div>
+            <span class="life-stage adult" id="life-stage">Adult</span>
+        </div>
+
+        <div class="info-cards">
+            <div class="info-card">
+                <h4>Life Stage</h4>
+                <p id="stage-description">Your pet is in their prime adult years. Regular exercise and annual vet checkups recommended.</p>
+            </div>
+            <div class="info-card">
+                <h4>Human Equivalent</h4>
+                <p id="human-comparison">This is like a human in their late 20s. Your pet is fully grown and at their physical peak.</p>
+            </div>
+        </div>
+
+        <div class="disclaimer">
+            These calculations are based on general guidelines. Individual pets may vary based on breed, health, and genetics. Consult your veterinarian for personalized advice.
+        </div>
+    </div>
+
+    <script>
+        let currentPet = 'dog';
+        let dogSize = 'small';
+
+        function toggleHelp() {
+            document.querySelector('.help-panel').classList.toggle('open');
+            document.querySelector('.overlay').classList.toggle('open');
+        }
+
+        function selectPet(pet) {
+            currentPet = pet;
+            document.querySelectorAll('.pet-selector .pet-btn').forEach(btn => {
+                if (btn.querySelector('.icon') || btn.querySelector('.name') && !btn.querySelector('.name').innerHTML.includes('Small')) {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            event.target.closest('.pet-btn').classList.add('active');
+            
+            document.getElementById('dog-calculator').style.display = pet === 'dog' ? 'block' : 'none';
+            document.getElementById('cat-calculator').style.display = pet === 'cat' ? 'block' : 'none';
+            
+            calculateAge();
+        }
+
+        function selectSize(size, btn) {
+            dogSize = size;
+            btn.parentElement.querySelectorAll('.pet-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            calculateAge();
+        }
+
+        function calculateAge() {
+            let petAge, humanAge, stage, description, comparison, icon;
+
+            if (currentPet === 'dog') {
+                petAge = parseFloat(document.getElementById('dog-age').value) || 0;
+                
+                // Dog age calculation
+                if (petAge <= 1) {
+                    humanAge = petAge * 15;
+                } else if (petAge <= 2) {
+                    humanAge = 15 + (petAge - 1) * 9;
+                } else {
+                    const sizeMultipliers = { small: 4, medium: 5, large: 6 };
+                    humanAge = 24 + (petAge - 2) * sizeMultipliers[dogSize];
+                }
+                
+                icon = '🐕';
+            } else {
+                petAge = parseFloat(document.getElementById('cat-age').value) || 0;
+                
+                // Cat age calculation
+                if (petAge <= 1) {
+                    humanAge = petAge * 15;
+                } else if (petAge <= 2) {
+                    humanAge = 15 + (petAge - 1) * 9;
+                } else {
+                    humanAge = 24 + (petAge - 2) * 4;
+                }
+                
+                icon = '🐱';
+            }
+
+            // Determine life stage
+            if (petAge < 1) {
+                stage = 'young';
+                stageName = 'Baby';
+                description = 'Your pet is still a puppy/kitten! They need lots of sleep, proper nutrition, and training.';
+                comparison = 'Like a human toddler. Your pet is growing rapidly and learning about the world.';
+            } else if (petAge < 3) {
+                stage = 'young';
+                stageName = 'Young';
+                description = 'Your pet is young and full of energy! They\'re fully grown but still have that youthful vigor.';
+                comparison = 'Like a human teenager or young adult. Peak energy and curiosity!';
+            } else if (petAge < 7) {
+                stage = 'adult';
+                stageName = 'Adult';
+                description = 'Your pet is in their prime adult years. Regular exercise and annual vet checkups recommended.';
+                comparison = 'Like a human in their late 20s to 40s. Fully mature and at their physical peak.';
+            } else if (petAge < 10) {
+                stage = 'senior';
+                stageName = 'Senior';
+                description = 'Your pet is getting older. Consider adjusting their diet and watch for age-related changes.';
+                comparison = 'Like a human in their 50s-60s. May start slowing down a bit.';
+            } else {
+                stage = 'geriatric';
+                stageName = 'Geriatric';
+                description = 'Your pet is elderly. Extra care, comfortable bedding, and regular vet visits are important.';
+                comparison = 'Like a human in their 70s+. Your senior pet needs extra love and attention.';
+            }
+
+            // Update display
+            document.getElementById('result-icon').textContent = icon;
+            document.getElementById('human-age').textContent = Math.round(humanAge);
+            
+            const stageEl = document.getElementById('life-stage');
+            stageEl.textContent = stageName;
+            stageEl.className = 'life-stage ' + stage;
+            
+            document.getElementById('stage-description').textContent = description;
+            document.getElementById('human-comparison').textContent = comparison;
+        }
+
+        document.getElementById('dog-age').addEventListener('input', calculateAge);
+        document.getElementById('cat-age').addEventListener('input', calculateAge);
+
+        calculateAge();
+    </script>
+</body>
+</html>
